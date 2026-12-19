@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Lock Screen</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #000; color: #fff;
+      font-family: "Roboto", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden; user-select: none;
+    }
+
+    /* Stealth standby */
+    #stealth {
+      position: fixed; inset: 0; background: #000; z-index: 30;
+      display: flex; align-items: flex-end; justify-content: flex-end; padding: 18px;
+    }
+    #gear-btn {
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.04);
+      color: rgba(255,255,255,0.45); font-size: 16px; cursor: pointer;
+    }
+
+    /* Settings */
+    #settings-panel {
+      display: none; position: fixed; inset: 0; background: #0b0e14;
+      z-index: 40; padding: 24px 18px; overflow-y: auto;
+    }
+    #settings-panel.open { display: block; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 13px; color: #9aa4b2; margin-bottom: 6px; }
+    .field input {
+      width: 100%; padding: 12px; border-radius: 10px;
+      border: 1px solid #283040; background: #141923; color: #fff; font-size: 15px;
+    }
+    .toggle-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 0; border-bottom: 1px solid #1c2230; font-size: 14px;
+    }
+    .toggle-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: #2563eb; }
+    .row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+    .btn {
+      flex: 1; min-width: 120px; padding: 13px; border-radius: 11px;
+      border: none; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-secondary { background: #232a36; color: #e5e7eb; }
+
+    /* Lock screen */
+    #lock-screen {
+      position: fixed; inset: 0; z-index: 10;
+      display: none; flex-direction: column; justify-content: space-between;
+      align-items: center; padding: 76px 22px 44px;
+      background: radial-gradient(circle at 50% 18%, #1e293b 0%, #0b101b 52%, #05070c 100%);
+    }
+    #lock-screen.active { display: flex; }
+
+    .top-bar {
+      width: 100%; max-width: 420px; display: flex; justify-content: space-between;
+      font-size: 13px; color: rgba(255,255,255,0.72); z-index: 25;
+    }
+    .clock-wrap { text-align: center; margin-top: 14px; z-index: 22; }
+    .date-text { font-size: 17px; color: #cbd5e1; margin-bottom: 8px; }
+    .time-text { font-size: 76px; font-weight: 300; letter-spacing: 1px; line-height: 1; }
+    .offset-badge {
+      margin-top: 12px; display: inline-block; padding: 4px 10px;
+      border-radius: 999px; font-size: 12px; color: #93c5fd;
+      background: rgba(37,99,235,0.18); opacity: 0; transition: opacity 0.2s;
+    }
+    .offset-badge.show { opacity: 1; }
+
+    /* Secret 3x3 grid (1-9 minutes forward) */
+    #magic-grid {
+      position: fixed; inset: 0; z-index: 20;
+      display: none; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+    }
+    #magic-grid.active { display: grid; }
+    .grid-cell {
+      border: 1px dashed transparent;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: transparent; cursor: pointer;
+    }
+    .grid-cell span { font-size: 28px; font-weight: 700; }
+    .grid-cell small { font-size: 11px; opacity: 0.85; }
+    #magic-grid.visible .grid-cell {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(15, 23, 42, 0.24);
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    /* Bottom controls (above grid so accidental taps don't hit 7/8/9) */
+    .bottom-actions {
+      width: 100%; max-width: 360px; display: flex;
+      justify-content: space-between; align-items: center; z-index: 25;
+    }
+    .pill-btn {
+      padding: 12px 18px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.1); color: #fff; font-size: 14px; cursor: pointer;
+    }
+    .lock-hint { font-size: 13px; color: rgba(255,255,255,0.55); }
+
+    #status-bar {
+      position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+      font-size: 12px; color: #94a3b8; z-index: 50; pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="status-bar"></div>
+
+  <div id="stealth" onclick="enterLockScreen()">
+    <button id="gear-btn" type="button" onclick="openSettings(event)" aria-label="Settings">⚙</button>
+  </div>
+
+  <div id="settings-panel">
+    <h2 style="margin:0 0 16px;">Back to Time Settings</h2>
+    <div class="field">
+      <label for="cfg-mode">Direction Mode</label>
+      <select id="cfg-mode" style="width:100%;padding:12px;border-radius:10px;border:1px solid #283040;background:#141923;color:#fff;font-size:15px;">
+        <option value="forward">Grid 1–9 = +1 to +9 min (Back = Normal)</option>
+        <option value="backward">Grid 1–9 = -1 to -9 min (Back = Normal)</option>
+      </select>
+    </div>
+    <div class="toggle-row">
+      <span>Show 1–9 Grid (Practice Mode)</span>
+      <input id="cfg-grid" type="checkbox" checked />
+    </div>
+    <div class="toggle-row">
+      <span>Show Shift Badge on Lock Screen</span>
+      <input id="cfg-badge" type="checkbox" />
+    </div>
+    <div class="toggle-row">
+      <span>12-Hour Format</span>
+      <input id="cfg-12h" type="checkbox" checked />
+    </div>
+    <div class="row">
+      <button class="btn btn-secondary" type="button" onclick="toggleFullscreen()">Fullscreen</button>
+      <button class="btn btn-secondary" type="button" onclick="resetTime()">Reset (0m)</button>
+    </div>
+    <div class="row">
+      <button class="btn btn-secondary" type="button" onclick="closeSettings()">Cancel</button>
+      <button class="btn btn-primary" type="button" onclick="saveAndStart()">Save & Open</button>
+    </div>
+  </div>
+
+  <div id="lock-screen">
+    <div class="top-bar">
+      <span>5G • 100%</span>
+      <span id="fs-state">Tap for Fullscreen</span>
+    </div>
+
+    <div class="clock-wrap">
+      <div class="date-text" id="date-text"></div>
+      <div class="time-text" id="time-text">12:00</div>
+      <div class="offset-badge" id="offset-badge"></div>
+    </div>
+
+    <div id="magic-grid" aria-hidden="true"></div>
+
+    <div class="bottom-actions">
+      <button class="pill-btn" type="button" onclick="resetTime()">↺ Back</button>
+      <span class="lock-hint">Grid 1–9 shift • Back normal</span>
+      <button class="pill-btn" type="button" onclick="backToStealth()">Black</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'back_to_time_cfg_v1';
+    const defaults = { mode: 'forward', showGrid: true, showBadge: false, h12: true };
+    const cfg = Object.assign({}, defaults, JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {});
+
+    let offsetMinutes = 0; // shifted minutes relative to real clock
+    let wakeLock = null;
+
+    const gridEl = document.getElementById('magic-grid');
+    for (let n = 1; n <= 9; n++) {
+      const cell = document.createElement('div');
+      cell.className = 'grid-cell';
+      cell.innerHTML = `<span>${n}</span><small class="g-sub"></small>`;
+      cell.addEventListener('click', (e) => {
+        e.stopPropagation();
+        applyMinuteShift(n);
+      });
+      gridEl.appendChild(cell);
+    }
+
+    function setStatus(msg) {
+      const el = document.getElementById('status-bar');
+      el.textContent = msg;
+      clearTimeout(setStatus._t);
+      setStatus._t = setTimeout(() => { el.textContent = ''; }, 1800);
+    }
+
+    function updateGridLabels() {
+      const sign = cfg.mode === 'backward' ? '-' : '+';
+      gridEl.querySelectorAll('.g-sub').forEach((el, idx) => {
+        el.textContent = `${sign}${idx + 1}m`;
+      });
+      gridEl.classList.toggle('visible', cfg.showGrid);
+    }
+
+    function renderClock() {
+      const now = new Date(Date.now() + offsetMinutes * 60000);
+      document.getElementById('date-text').textContent = now.toLocaleDateString('hi-IN', {
+        weekday: 'short', day: 'numeric', month: 'short'
+      });
+
+      let hours = now.getHours();
+      const mins = String(now.getMinutes()).padStart(2, '0');
+      if (cfg.h12) {
+        hours = hours % 12 || 12;
+      }
+      document.getElementById('time-text').textContent = `${String(hours).padStart(2, '0')}:${mins}`;
+
+      const badge = document.getElementById('offset-badge');
+      if (cfg.showBadge && offsetMinutes !== 0) {
+        badge.textContent = offsetMinutes > 0 ? `+${offsetMinutes} min` : `${offsetMinutes} min`;
+        badge.classList.add('show');
+      } else {
+        badge.classList.remove('show');
+      }
+    }
+
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !wakeLock) {
+          wakeLock = await navigator.wakeLock.request('screen');
+        }
+      } catch (_) {}
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function updateFsLabel() {
+      document.getElementById('fs-state').textContent = document.fullscreenElement ? 'Fullscreen' : 'Tap for Fullscreen';
+    }
+    document.addEventListener('fullscreenchange', updateFsLabel);
+
+    function openSettings(e) {
+      e.stopPropagation();
+      document.getElementById('cfg-mode').value = cfg.mode;
+      document.getElementById('cfg-grid').checked = cfg.showGrid;
+      document.getElementById('cfg-badge').checked = cfg.showBadge;
+      document.getElementById('cfg-12h').checked = cfg.h12;
+      document.getElementById('settings-panel').classList.add('open');
+    }
+
+    function closeSettings() {
+      document.getElementById('settings-panel').classList.remove('open');
+    }
+
+    function saveAndStart() {
+      cfg.mode = document.getElementById('cfg-mode').value;
+      cfg.showGrid = document.getElementById('cfg-grid').checked;
+      cfg.showBadge = document.getElementById('cfg-badge').checked;
+      cfg.h12 = document.getElementById('cfg-12h').checked;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+      updateGridLabels();
+      closeSettings();
+      enterLockScreen();
+    }
+
+    function enterLockScreen() {
+      requestWakeLock();
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+      updateGridLabels();
+      renderClock();
+      document.getElementById('stealth').style.display = 'none';
+      document.getElementById('lock-screen').classList.add('active');
+      gridEl.classList.add('active');
+      updateFsLabel();
+    }
+
+    function backToStealth() {
+      gridEl.classList.remove('active');
+      document.getElementById('lock-screen').classList.remove('active');
+      document.getElementById('stealth').style.display = 'flex';
+    }
+
+    function applyMinuteShift(n) {
+      const delta = cfg.mode === 'backward' ? -n : n;
+      offsetMinutes += delta;
+      renderClock();
+      setStatus(delta > 0 ? `+${n}m` : `-${n}m`);
+    }
+
+    function resetTime() {
+      offsetMinutes = 0;
+      renderClock();
+      setStatus('Synced');
+    }
+
+    renderClock();
+    setInterval(renderClock, 1000);
+  </script>
+</body>
+</html>
