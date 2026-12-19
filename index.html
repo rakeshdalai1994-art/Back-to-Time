@@ -313,6 +313,8 @@
   const secretGrid = document.getElementById('secret-grid');
   const batteryToggle = document.getElementById('battery-toggle');
 
+  const REWIND_STEP_MS = 1400; // 1.4s per minute (aur slow chahiye to 1800-2000 kar dein)
+
   let offsetMinutes = 0;
   let rewindInterval = null;
   let isRewinding = false;
@@ -373,7 +375,7 @@
         rewindInterval = null;
         isRewinding = false;
       }
-    }, 700);
+    }, REWIND_STEP_MS);
   }
 
   // Fullscreen mein jaane ya bahar aane par grid ki state sambhalein
