@@ -37,7 +37,7 @@
     position: relative;
   }
 
-  /* ऊपर का असली जैसा स्टेटस बार */
+  /* Upar ka status bar */
   #status-bar {
     width: 100%;
     padding: 10px 18px 0 18px;
@@ -108,13 +108,14 @@
   .b4 { height: 10px; }
   .bar.dim { background: rgba(255, 255, 255, 0.28); }
 
-  /* बैटरी आइकन (इस पर डबल टैप करके प्रैक्टिस ग्रिड ऑन/ऑफ होगी) */
+  /* Battery icon: double-tap se practice grid on/off (touch area bada rakha hai) */
   #battery-toggle {
     display: flex;
     align-items: center;
     gap: 3px;
     font-size: 11.5px;
-    padding: 4px 2px;
+    padding: 12px 10px;
+    margin: -12px -10px;
     cursor: pointer;
   }
   .battery {
@@ -144,11 +145,16 @@
     border-radius: 1px;
   }
 
-  /* बीच का मुख्य समय और तारीख */
+  /* Beech ka main time aur date (Row 2 ke bilkul center mein) */
   #clock-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
     text-align: center;
-    margin-top: -12vh;
     z-index: 5;
+    pointer-events: none;
+    width: 100%;
   }
 
   #date {
@@ -166,9 +172,12 @@
     color: #ffffff;
   }
 
-  /* नीचे का फिंगरप्रिंट लॉक आइकन */
+  /* Neeche ka fingerprint icon */
   #fingerprint-btn {
-    margin-bottom: 42px;
+    position: absolute;
+    bottom: 38px;
+    left: 50%;
+    transform: translateX(-50%);
     width: 68px;
     height: 68px;
     border-radius: 50%;
@@ -181,18 +190,18 @@
   }
   #fingerprint-btn:active {
     opacity: 0.9;
-    transform: scale(0.94);
+    transform: translateX(-50%) scale(0.94);
   }
 
-  /* ऑडियंस का नंबर (1-12) चुनने के लिए इनविजिबल ग्रिड */
+  /* 3x3 Invisible grid: Row 1 upar, Row 2 time ke upar, Row 3 neeche */
   #secret-grid {
     position: absolute;
-    top: 20%;
+    top: 12%;
     left: 0;
     width: 100%;
-    height: 60%;
+    height: 76%;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     grid-template-rows: repeat(3, 1fr);
     z-index: 15;
   }
@@ -204,14 +213,14 @@
     border: none;
     outline: none;
     color: transparent;
-    font-size: 1.4rem;
+    font-size: 1.5rem;
     font-weight: 600;
   }
 
-  /* प्रैक्टिस मोड ऑन होने पर ही बॉर्डर और नंबर दिखेंगे */
+  /* Practice mode on hone par hi border aur number dikhenge */
   #secret-grid.practice .grid-btn {
-    border: 1px dashed rgba(255, 255, 255, 0.28);
-    color: rgba(255, 255, 255, 0.45);
+    border: 1px dashed rgba(255, 255, 255, 0.3);
+    color: rgba(255, 255, 255, 0.5);
     background: rgba(255, 255, 255, 0.03);
   }
 </style>
@@ -219,10 +228,10 @@
 <body>
 
 <div id="lockscreen">
-  <!-- स्टेटस बार -->
+  <!-- Status Bar -->
   <div id="status-bar">
     <div class="status-left">
-      <span id="mini-time">12:37</span>
+      <span id="mini-time">12:35</span>
       <span id="net-speed">14.2 KB/s</span>
     </div>
     <div class="status-right">
@@ -247,7 +256,7 @@
           <div class="bar b4 dim"></div>
         </div>
       </div>
-      <!-- बैटरी (डबल टैप से प्रैक्टिस ग्रिड ऑन/ऑफ) -->
+      <!-- Battery (double-tap se practice grid on/off) -->
       <div id="battery-toggle" class="battery-wrap">
         <span id="bat-text">84%</span>
         <div class="battery">
@@ -257,29 +266,29 @@
     </div>
   </div>
 
-  <!-- बीच का समय -->
+  <!-- Beech ka samay (Row 2 ke exact center mein) -->
   <div id="clock-center">
     <div id="date">शनि, 19 दिसं</div>
-    <div id="time">12:37</div>
+    <div id="time">12:35</div>
   </div>
 
-  <!-- इनविजिबल नंबर ग्रिड (1 से 12 मिनट आगे बढ़ाने के लिए) -->
+  <!-- 3x3 Invisible Grid (1 se 9 minute aage badhane ke liye) -->
   <div id="secret-grid">
+    <!-- Row 1: Time ke upar -->
     <button class="grid-btn" data-val="1">1</button>
     <button class="grid-btn" data-val="2">2</button>
     <button class="grid-btn" data-val="3">3</button>
+    <!-- Row 2: Time ke barabar -->
     <button class="grid-btn" data-val="4">4</button>
     <button class="grid-btn" data-val="5">5</button>
     <button class="grid-btn" data-val="6">6</button>
+    <!-- Row 3: Time ke neeche -->
     <button class="grid-btn" data-val="7">7</button>
     <button class="grid-btn" data-val="8">8</button>
     <button class="grid-btn" data-val="9">9</button>
-    <button class="grid-btn" data-val="10">10</button>
-    <button class="grid-btn" data-val="11">11</button>
-    <button class="grid-btn" data-val="12">12</button>
   </div>
 
-  <!-- फिंगरप्रिंट आइकन (पहले क्लिक पर फुलस्क्रीन+अनलॉक, बाद में धीरे-धीरे टाइम वापस) -->
+  <!-- Fingerprint icon (pehle click par fullscreen+unlock, baad mein dheere-dheere time wapas) -->
   <div id="fingerprint-btn">
     <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
       <path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/>
@@ -309,7 +318,7 @@
   let isRewinding = false;
   let isGridArmed = false;
 
-  // बैटरी आइकन पर डबल टैप करके प्रैक्टिस ग्रिड दिखाएं या छिपाएं
+  // Battery icon par double-tap karke practice grid dikhayein ya chhupayein
   let lastTap = 0;
   batteryToggle.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -321,14 +330,14 @@
     lastTap = currentTime;
   });
 
-  // असली जैसी बदलती हुई नेटवर्क स्पीड
+  // Asli jaisi badalti hui network speed
   setInterval(() => {
     const speeds = ['2.4 KB/s', '8.1 KB/s', '14.6 KB/s', '0.9 KB/s', '26.3 KB/s', '5.7 KB/s', '1.2 KB/s'];
     const randomSpeed = speeds[Math.floor(Math.random() * speeds.length)];
     netSpeedEl.textContent = randomSpeed;
   }, 2200);
 
-  // समय और तारीख अपडेट करें
+  // Samay aur tarikh update karein
   function updateClock() {
     const now = new Date();
     const displayTime = new Date(now.getTime() + offsetMinutes * 60000);
@@ -348,7 +357,7 @@
     dateEl.textContent = displayTime.toLocaleDateString('hi-IN', options);
   }
 
-  // धीरे-धीरे टाइम वापस लाने का फ़ंक्शन
+  // Dheere-dheere time wapas lane ka function
   function startSlowRewind() {
     if (offsetMinutes === 0 || isRewinding) return;
     isRewinding = true;
@@ -367,12 +376,12 @@
     }, 700);
   }
 
-  // फुलस्क्रीन में जाने या बाहर आने पर ग्रिड की स्टेट संभालें
+  // Fullscreen mein jaane ya bahar aane par grid ki state sambhalein
   document.addEventListener('fullscreenchange', () => {
     isGridArmed = !!document.fullscreenElement;
   });
 
-  // इनविजिबल ग्रिड पर क्लिक करके समय आगे बढ़ाना (फुलस्क्रीन होने या प्रैक्टिस मोड ऑन होने पर ही काम करेगा)
+  // Invisible grid par click karke samay aage badhana
   document.querySelectorAll('.grid-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -389,7 +398,7 @@
     });
   });
 
-  // फिंगरप्रिंट आइकन: पहले फुलस्क्रीन+माइक चालू करेगा, और अगर टाइम बदला हो तो धीरे-धीरे वापस करेगा
+  // Fingerprint icon: pehle fullscreen+mic chalu karega, baad mein time wapas layega
   fingerprintBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     const isNowFullscreen = !!document.fullscreenElement;
@@ -407,7 +416,7 @@
     }
   });
 
-  // फुलस्क्रीन चालू करें
+  // Fullscreen chalu karein
   function goFullscreen() {
     const el = document.documentElement;
     if (!document.fullscreenElement) {
@@ -416,7 +425,7 @@
     }
   }
 
-  // वॉयस कमांड ("back" / "undo" बोलने पर धीरे-धीरे पीछे)
+  // Voice command ("back" / "undo" bolne par dheere-dheere peeche)
   let recognition = null;
   let voiceStarted = false;
 
