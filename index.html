@@ -47,7 +47,7 @@
     font-size: 13px;
     font-weight: 500;
     color: rgba(255, 255, 255, 0.9);
-    z-index: 5;
+    z-index: 25;
   }
 
   .status-left {
@@ -108,12 +108,14 @@
   .b4 { height: 10px; }
   .bar.dim { background: rgba(255, 255, 255, 0.28); }
 
-  /* बैटरी आइकन */
-  .battery-wrap {
+  /* बैटरी आइकन (इस पर डबल टैप करके प्रैक्टिस ग्रिड ऑन/ऑफ होगी) */
+  #battery-toggle {
     display: flex;
     align-items: center;
     gap: 3px;
     font-size: 11.5px;
+    padding: 4px 2px;
+    cursor: pointer;
   }
   .battery {
     width: 21px;
@@ -201,6 +203,16 @@
     background: transparent;
     border: none;
     outline: none;
+    color: transparent;
+    font-size: 1.4rem;
+    font-weight: 600;
+  }
+
+  /* प्रैक्टिस मोड ऑन होने पर ही बॉर्डर और नंबर दिखेंगे */
+  #secret-grid.practice .grid-btn {
+    border: 1px dashed rgba(255, 255, 255, 0.28);
+    color: rgba(255, 255, 255, 0.45);
+    background: rgba(255, 255, 255, 0.03);
   }
 </style>
 </head>
@@ -235,8 +247,8 @@
           <div class="bar b4 dim"></div>
         </div>
       </div>
-      <!-- बैटरी -->
-      <div class="battery-wrap">
+      <!-- बैटरी (डबल टैप से प्रैक्टिस ग्रिड ऑन/ऑफ) -->
+      <div id="battery-toggle" class="battery-wrap">
         <span id="bat-text">84%</span>
         <div class="battery">
           <div class="battery-level"></div>
@@ -253,18 +265,18 @@
 
   <!-- इनविजिबल नंबर ग्रिड (1 से 12 मिनट आगे बढ़ाने के लिए) -->
   <div id="secret-grid">
-    <button class="grid-btn" data-val="1"></button>
-    <button class="grid-btn" data-val="2"></button>
-    <button class="grid-btn" data-val="3"></button>
-    <button class="grid-btn" data-val="4"></button>
-    <button class="grid-btn" data-val="5"></button>
-    <button class="grid-btn" data-val="6"></button>
-    <button class="grid-btn" data-val="7"></button>
-    <button class="grid-btn" data-val="8"></button>
-    <button class="grid-btn" data-val="9"></button>
-    <button class="grid-btn" data-val="10"></button>
-    <button class="grid-btn" data-val="11"></button>
-    <button class="grid-btn" data-val="12"></button>
+    <button class="grid-btn" data-val="1">1</button>
+    <button class="grid-btn" data-val="2">2</button>
+    <button class="grid-btn" data-val="3">3</button>
+    <button class="grid-btn" data-val="4">4</button>
+    <button class="grid-btn" data-val="5">5</button>
+    <button class="grid-btn" data-val="6">6</button>
+    <button class="grid-btn" data-val="7">7</button>
+    <button class="grid-btn" data-val="8">8</button>
+    <button class="grid-btn" data-val="9">9</button>
+    <button class="grid-btn" data-val="10">10</button>
+    <button class="grid-btn" data-val="11">11</button>
+    <button class="grid-btn" data-val="12">12</button>
   </div>
 
   <!-- फिंगरप्रिंट आइकन (पहले क्लिक पर फुलस्क्रीन+अनलॉक, बाद में धीरे-धीरे टाइम वापस) -->
@@ -289,11 +301,25 @@
   const dateEl = document.getElementById('date');
   const netSpeedEl = document.getElementById('net-speed');
   const fingerprintBtn = document.getElementById('fingerprint-btn');
+  const secretGrid = document.getElementById('secret-grid');
+  const batteryToggle = document.getElementById('battery-toggle');
 
   let offsetMinutes = 0;
   let rewindInterval = null;
   let isRewinding = false;
-  let isGridArmed = false; // जब तक फुलस्क्रीन न हो, ग्रिड बंद रहेगी
+  let isGridArmed = false;
+
+  // बैटरी आइकन पर डबल टैप करके प्रैक्टिस ग्रिड दिखाएं या छिपाएं
+  let lastTap = 0;
+  batteryToggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const currentTime = new Date().getTime();
+    const tapLength = currentTime - lastTap;
+    if (tapLength < 400 && tapLength > 0) {
+      secretGrid.classList.toggle('practice');
+    }
+    lastTap = currentTime;
+  });
 
   // असली जैसी बदलती हुई नेटवर्क स्पीड
   setInterval(() => {
@@ -343,20 +369,15 @@
 
   // फुलस्क्रीन में जाने या बाहर आने पर ग्रिड की स्टेट संभालें
   document.addEventListener('fullscreenchange', () => {
-    if (document.fullscreenElement) {
-      isGridArmed = true;
-    } else {
-      isGridArmed = false;
-    }
+    isGridArmed = !!document.fullscreenElement;
   });
 
-  // इनविजिबल ग्रिड पर क्लिक करके समय आगे बढ़ाना (केवल फुलस्क्रीन होने के बाद ही काम करेगा)
+  // इनविजिबल ग्रिड पर क्लिक करके समय आगे बढ़ाना (फुलस्क्रीन होने या प्रैक्टिस मोड ऑन होने पर ही काम करेगा)
   document.querySelectorAll('.grid-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
 
-      // अगर फुलस्क्रीन नहीं है या ग्रिड लॉक है, तो कुछ भी मत करो
-      if (!isGridArmed && !document.fullscreenElement) return;
+      if (!isGridArmed && !document.fullscreenElement && !secretGrid.classList.contains('practice')) return;
 
       if (isRewinding) {
         clearInterval(rewindInterval);
@@ -377,7 +398,7 @@
       goFullscreen();
       startVoice();
       isGridArmed = true;
-      return; // पहली बार में सिर्फ फुलस्क्रीन करेगा, टाइम को हाथ नहीं लगाएगा
+      return;
     }
 
     startVoice();
