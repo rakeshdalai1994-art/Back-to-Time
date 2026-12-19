@@ -138,7 +138,7 @@
   .battery-level {
     width: 82%;
     height: 100%;
-    background: #22c55e; /* चार्जिंग ग्रीन लुक */
+    background: #22c55e;
     border-radius: 1px;
   }
 
@@ -164,7 +164,7 @@
     color: #ffffff;
   }
 
-  /* नीचे का फिंगरप्रिंट लॉक आइकन (इसे टैप करने से टाइम धीरे-धीरे पीछे जाएगा) */
+  /* नीचे का फिंगरप्रिंट लॉक आइकन */
   #fingerprint-btn {
     margin-bottom: 42px;
     width: 68px;
@@ -267,7 +267,7 @@
     <button class="grid-btn" data-val="12"></button>
   </div>
 
-  <!-- फिंगरप्रिंट आइकन (दबाने से टाइम धीरे-धीरे वापस जाएगा) -->
+  <!-- फिंगरप्रिंट आइकन (पहले क्लिक पर फुलस्क्रीन+अनलॉक, बाद में धीरे-धीरे टाइम वापस) -->
   <div id="fingerprint-btn">
     <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
       <path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/>
@@ -293,6 +293,7 @@
   let offsetMinutes = 0;
   let rewindInterval = null;
   let isRewinding = false;
+  let isGridArmed = false; // जब तक फुलस्क्रीन न हो, ग्रिड बंद रहेगी
 
   // असली जैसी बदलती हुई नेटवर्क स्पीड
   setInterval(() => {
@@ -321,7 +322,7 @@
     dateEl.textContent = displayTime.toLocaleDateString('hi-IN', options);
   }
 
-  // धीरे-धीरे टाइम वापस लाने का फ़ंक्शन (ताकि आप चुटकी मार सकें)
+  // धीरे-धीरे टाइम वापस लाने का फ़ंक्शन
   function startSlowRewind() {
     if (offsetMinutes === 0 || isRewinding) return;
     isRewinding = true;
@@ -337,13 +338,26 @@
         rewindInterval = null;
         isRewinding = false;
       }
-    }, 700); // 700ms = लगभग हर पौने सेकंड में 1 मिनट पीछे जाएगा
+    }, 700);
   }
 
-  // इनविजिबल ग्रिड पर क्लिक करके समय आगे बढ़ाना (1 से 12)
+  // फुलस्क्रीन में जाने या बाहर आने पर ग्रिड की स्टेट संभालें
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement) {
+      isGridArmed = true;
+    } else {
+      isGridArmed = false;
+    }
+  });
+
+  // इनविजिबल ग्रिड पर क्लिक करके समय आगे बढ़ाना (केवल फुलस्क्रीन होने के बाद ही काम करेगा)
   document.querySelectorAll('.grid-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
+
+      // अगर फुलस्क्रीन नहीं है या ग्रिड लॉक है, तो कुछ भी मत करो
+      if (!isGridArmed && !document.fullscreenElement) return;
+
       if (isRewinding) {
         clearInterval(rewindInterval);
         isRewinding = false;
@@ -351,17 +365,25 @@
       const mins = parseInt(btn.getAttribute('data-val'), 10);
       offsetMinutes += mins;
       updateClock();
-      goFullscreen();
-      startVoice();
     });
   });
 
-  // फिंगरप्रिंट आइकन दबाने पर धीरे-धीरे टाइम वापस जाएगा
+  // फिंगरप्रिंट आइकन: पहले फुलस्क्रीन+माइक चालू करेगा, और अगर टाइम बदला हो तो धीरे-धीरे वापस करेगा
   fingerprintBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    goFullscreen();
+    const isNowFullscreen = !!document.fullscreenElement;
+
+    if (!isNowFullscreen) {
+      goFullscreen();
+      startVoice();
+      isGridArmed = true;
+      return; // पहली बार में सिर्फ फुलस्क्रीन करेगा, टाइम को हाथ नहीं लगाएगा
+    }
+
     startVoice();
-    startSlowRewind();
+    if (offsetMinutes !== 0) {
+      startSlowRewind();
+    }
   });
 
   // फुलस्क्रीन चालू करें
