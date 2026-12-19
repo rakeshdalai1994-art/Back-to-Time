@@ -108,7 +108,7 @@
   .b4 { height: 10px; }
   .bar.dim { background: rgba(255, 255, 255, 0.28); }
 
-  /* Battery icon: double-tap se practice grid on/off (touch area bada rakha hai) */
+  /* Battery icon: double-tap se practice grid on/off */
   #battery-toggle {
     display: flex;
     align-items: center;
@@ -145,7 +145,7 @@
     border-radius: 1px;
   }
 
-  /* Beech ka main time aur date (Row 2 ke bilkul center mein) */
+  /* Beech ka main time aur date (Row 2 ke exact center mein) */
   #clock-center {
     position: absolute;
     top: 50%;
@@ -193,7 +193,7 @@
     transform: translateX(-50%) scale(0.94);
   }
 
-  /* 3x3 Invisible grid: Row 1 upar, Row 2 time ke upar, Row 3 neeche */
+  /* 3x3 Invisible grid: Row 1 upar, Row 2 time ke barabar, Row 3 neeche */
   #secret-grid {
     position: absolute;
     top: 12%;
@@ -288,7 +288,7 @@
     <button class="grid-btn" data-val="9">9</button>
   </div>
 
-  <!-- Fingerprint icon (pehle click par fullscreen+unlock, baad mein dheere-dheere time wapas) -->
+  <!-- Fingerprint icon (pehle click par fullscreen+unlock, baad mein time wapas layega) -->
   <div id="fingerprint-btn">
     <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
       <path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/>
@@ -381,19 +381,16 @@
     isGridArmed = !!document.fullscreenElement;
   });
 
-  // Invisible grid par click karke samay aage badhana
+  // Invisible grid par click: sirf tab kaam karega jab offsetMinutes === 0 ho
   document.querySelectorAll('.grid-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
 
       if (!isGridArmed && !document.fullscreenElement && !secretGrid.classList.contains('practice')) return;
+      if (offsetMinutes !== 0 || isRewinding) return;
 
-      if (isRewinding) {
-        clearInterval(rewindInterval);
-        isRewinding = false;
-      }
       const mins = parseInt(btn.getAttribute('data-val'), 10);
-      offsetMinutes += mins;
+      offsetMinutes = mins;
       updateClock();
     });
   });
